@@ -1,3 +1,6 @@
+using System;
+using System.Collections;
+using Unity.VisualScripting;
 using UnityEngine;
 
 enum Direction
@@ -9,11 +12,23 @@ enum Direction
     Down
 }
 
+enum AttackDirection
+{
+
+    Down,
+    Up,
+    Left,
+    Right,
+    None
+}
+
 public class Character : MonoBehaviour
 {
     [Header("Components")]
     private Rigidbody2D characterRB;
     [SerializeField] private Animator characterAnimator;
+    [SerializeField] private Transform characterTransform;
+    private CameraShake cameraShakeScript;
 
     [Header("Movement")]
     private int HorizontalAxis;
@@ -24,11 +39,24 @@ public class Character : MonoBehaviour
 
     [Header("Attack")]
     private bool isAttack;
+    const float animationSpeedModificator = 1.7f;
+    [SerializeField] private float attackRadius = 0.5f;    
+    [SerializeField] private LayerMask enemyLayer;         
+    [SerializeField] private int damage = 1;
+    [SerializeField] private Vector3[] deltaAttackDirection;
+    [SerializeField] private AttackDirection attackDirection = AttackDirection.None;
+
+
+    [Header("Debug")]
+    [SerializeField] private bool showGizmos = true;       
+    [SerializeField] private Color gizmoColor = Color.red;  
 
 
     void Start()
     {
         characterRB = GetComponent<Rigidbody2D>();
+        characterTransform = transform;
+        cameraShakeScript = GameObject.Find("CinemachineCamera").GetComponent<CameraShake>();
     }
 
 
@@ -38,33 +66,92 @@ public class Character : MonoBehaviour
         Attack();
         SetDirection();
 
-        characterAnimator.SetBool("Right", characterDirection == Direction.Right);
-        characterAnimator.SetBool("Left", characterDirection == Direction.Left);
-        characterAnimator.SetBool("Up", characterDirection == Direction.Up);
-        characterAnimator.SetBool("Down", characterDirection == Direction.Down);
+        if (!isAttack)
+        {
+            characterAnimator.SetBool("Right", characterDirection == Direction.Right);
+            characterAnimator.SetBool("Left", characterDirection == Direction.Left);
+            characterAnimator.SetBool("Up", characterDirection == Direction.Up);
+            characterAnimator.SetBool("Down", characterDirection == Direction.Down);
+        }
+        else
+        {
+            characterAnimator.SetBool("Right", false);
+            characterAnimator.SetBool("Left", false);
+            characterAnimator.SetBool("Up", false);
+            characterAnimator.SetBool("Down", false);
+        }
+        
 
     }
 
     private void SetDirection()
     {
-        if (HorizontalAxis == 1 || (HorizontalAxis == 1 && VerticalAxis == 1) || (HorizontalAxis == 1 && VerticalAxis == -1))
+        if (HorizontalAxis > 0)
             characterDirection = Direction.Right;
-        else if (HorizontalAxis == -1 || (HorizontalAxis == -1 && VerticalAxis == 1) || (HorizontalAxis == -1 && VerticalAxis == -1))
+        else if (HorizontalAxis < 0)
             characterDirection = Direction.Left;
-        else if (VerticalAxis == -1)
-            characterDirection = Direction.Down;
-        else if (VerticalAxis == 1)
+        else if (VerticalAxis > 0)
             characterDirection = Direction.Up;
+        else if (VerticalAxis < 0)
+            characterDirection = Direction.Down;
         else
             characterDirection = Direction.Idle;
     }
 
     private void Attack()
     {
-        if (Input.GetMouseButtonDown(0))
+        if (Input.GetMouseButtonDown(0) && !isAttack)
         {
-            isAttack = true;
+            Vector3 MousePosition = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+            Vector3 delta = characterTransform.position - MousePosition;
+
+            if (Mathf.Abs(delta.x) > Mathf.Abs(delta.y))
+            {
+                if (delta.x > 0)
+                {
+                    StartCoroutine(AttackAnimationHandler("Attack-Left"));
+                    attackDirection = (AttackDirection)2;
+                }
+                else
+                {
+                    StartCoroutine(AttackAnimationHandler("Attack-Right"));
+                    attackDirection = (AttackDirection)3;
+                }
+            }
+            else
+            {
+                if (delta.y < 0)
+                {
+                    StartCoroutine(AttackAnimationHandler("Attack-Up"));
+                    attackDirection = (AttackDirection)1;
+                }
+                else
+                {
+                    StartCoroutine(AttackAnimationHandler("Attack-Down"));
+                    attackDirection = (AttackDirection)0;
+                }
+            }
+            PerformAttack();
         }
+            
+    }
+
+    private IEnumerator AttackAnimationHandler(string animationName)
+    {
+        characterAnimator.SetBool(animationName, true);
+        
+
+        StartCoroutine(cameraShakeScript.ShakeCamera(0.2f));
+        isAttack = true;
+
+        yield return new WaitForSeconds(characterAnimator.GetCurrentAnimatorStateInfo(0).length / animationSpeedModificator);
+
+        isAttack = false;
+        attackDirection = (AttackDirection)4;
+        characterAnimator.SetBool(animationName, false);
+   
+
+
     }
 
     private void Movement()
@@ -75,4 +162,32 @@ public class Character : MonoBehaviour
         MovementVector = Vector2.ClampMagnitude(MovementVector, Speed);
         characterRB.linearVelocity = MovementVector;
     }
+
+    public void PerformAttack()
+    {
+        
+        Collider2D[] hits = Physics2D.OverlapCircleAll(characterTransform.position + deltaAttackDirection[(int)attackDirection], attackRadius, enemyLayer);
+
+        if (hits.Length > 0)
+        {
+            Debug.Log($"Попал по {hits.Length} врагам!");
+        }
+
+    }
+
+    // Отрисовка зоны в Scene View
+    private void OnDrawGizmos()
+    {
+        if (showGizmos)
+        {
+            Gizmos.color = gizmoColor;
+            Gizmos.DrawWireSphere(characterTransform.position + deltaAttackDirection[(int)attackDirection], attackRadius);
+
+            // Дополнительно: нарисуем заполненную сферу (прозрачная)
+            Gizmos.color = new Color(gizmoColor.r, gizmoColor.g, gizmoColor.b, 0.25f);
+            Gizmos.DrawSphere(characterTransform.position + deltaAttackDirection[(int)attackDirection] , attackRadius);
+        }
+    }
+
+
 }
