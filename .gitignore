@@ -103,7 +103,11 @@ crashlytics-build.properties
 # ========================================
 /Project/Library/PackageCache/
 /Library/PackageCache/
-
+*.bin
+*.suo
+/Project/obj
+/Project/Temp
+/Project/Library
 # ========================================
 # Blender backup files
 # ========================================
