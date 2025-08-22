@@ -29,6 +29,7 @@ public class Character : MonoBehaviour
     [SerializeField] private Animator characterAnimator;
     [SerializeField] private Transform characterTransform;
     private CameraShake cameraShakeScript;
+    [SerializeField] private CharacterSound sound;
 
     [Header("Movement")]
     private int HorizontalAxis;
@@ -46,11 +47,14 @@ public class Character : MonoBehaviour
     [SerializeField] private Vector3[] deltaAttackDirection;
     [SerializeField] private AttackDirection attackDirection = AttackDirection.None;
 
+    [SerializeField] private int health;
 
     [Header("Debug")]
     [SerializeField] private bool showGizmos = true;       
-    [SerializeField] private Color gizmoColor = Color.red;  
+    [SerializeField] private Color gizmoColor = Color.red;
 
+    [Header("Other")]
+    public bool doorCanBeOpen;
 
     void Start()
     {
@@ -98,12 +102,19 @@ public class Character : MonoBehaviour
             characterDirection = Direction.Idle;
     }
 
+    public void GetDamage(int damage)
+    {
+        health -= damage;
+        sound.PlayDamageSound();
+    }
+
     private void Attack()
     {
         if (Input.GetMouseButtonDown(0) && !isAttack)
         {
             Vector3 MousePosition = Camera.main.ScreenToWorldPoint(Input.mousePosition);
             Vector3 delta = characterTransform.position - MousePosition;
+            sound.PlayAttackSound();
 
             if (Mathf.Abs(delta.x) > Mathf.Abs(delta.y))
             {
@@ -161,6 +172,11 @@ public class Character : MonoBehaviour
         MovementVector = new Vector2(HorizontalAxis * Speed, VerticalAxis * Speed);
         MovementVector = Vector2.ClampMagnitude(MovementVector, Speed);
         characterRB.linearVelocity = MovementVector;
+        if (HorizontalAxis != 0 || VerticalAxis != 0)
+        {
+            sound.PlayWalkSound();
+        }
+
     }
 
     public void PerformAttack()
@@ -172,18 +188,20 @@ public class Character : MonoBehaviour
         {
             Debug.Log($"Попал по {hits.Length} врагам!");
         }
+        foreach (var hit in hits)
+        {
+            hit.gameObject.GetComponent<Enemy>().GetDamage(damage);
+        }
 
     }
 
-    // Отрисовка зоны в Scene View
+
     private void OnDrawGizmos()
     {
         if (showGizmos)
         {
             Gizmos.color = gizmoColor;
             Gizmos.DrawWireSphere(characterTransform.position + deltaAttackDirection[(int)attackDirection], attackRadius);
-
-            // Дополнительно: нарисуем заполненную сферу (прозрачная)
             Gizmos.color = new Color(gizmoColor.r, gizmoColor.g, gizmoColor.b, 0.25f);
             Gizmos.DrawSphere(characterTransform.position + deltaAttackDirection[(int)attackDirection] , attackRadius);
         }

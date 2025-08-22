@@ -8,6 +8,14 @@
     "E:\\Unity\\Study\\Roguelike16x16\\Project\\Packages\\packages-lock.json"
   ],
   "outputs": {
+    "com.unity.ai.navigation@2.0.8": {
+      "name": "com.unity.ai.navigation",
+      "resolvedPath": "E:\\Unity\\Study\\Roguelike16x16\\Project\\Library\\PackageCache\\com.unity.ai.navigation",
+      "fingerprint": "eb5635ad590d47cef2a5c920d9475cc222db3f67",
+      "editorCompatibility": "6000.0.0a1",
+      "version": "2.0.8",
+      "source": "registry"
+    },
     "com.unity.cinemachine@3.1.4": {
       "name": "com.unity.cinemachine",
       "resolvedPath": "E:\\Unity\\Study\\Roguelike16x16\\Project\\Library\\PackageCache\\com.unity.cinemachine",
@@ -62,6 +70,14 @@
       "editorCompatibility": "6000.0.0a1",
       "version": "1.0.0",
       "source": "builtin"
+    },
+    "com.unity.postprocessing@3.4.0": {
+      "name": "com.unity.postprocessing",
+      "resolvedPath": "E:\\Unity\\Study\\Roguelike16x16\\Project\\Library\\PackageCache\\com.unity.postprocessing",
+      "fingerprint": "026b2a0827a438e3079df62a60ca03d54961393d",
+      "editorCompatibility": "2019.4.19f1",
+      "version": "3.4.0",
+      "source": "registry"
     },
     "com.unity.render-pipelines.universal@17.0.3": {
       "name": "com.unity.render-pipelines.universal",
